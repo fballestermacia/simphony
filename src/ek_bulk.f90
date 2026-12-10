@@ -66,23 +66,8 @@ subroutine ek_bulk_line
             !This ensures charge neutrality, although it shouldn't be necessary
             !call impose_ASR_on_eff_charges(Origin_cell%Num_atoms,Origin_cell%Atom_position_direct,Born_Charge)
             !
-            if(added_LR_in_Real_Space)then
-               do iR=1,Nrpts
-                  ia=irvec(1,iR)
-                  ib=irvec(2,iR)
-                  ic=irvec(3,iR)
-                  R = irvec(:,iR)
-                  mat1 = 0.0d0
-                  call FT_long_range_to_R(R,LOTO_grid1,LOTO_grid2,LOTO_grid3,mat1,     &
-                                          Origin_cell%Atom_position_cart/Origin_cell%cell_parameters(1),  &
-                                          Born_Charge(:,:,:), Origin_cell%reciprocal_lattice*Origin_cell%cell_parameters(1)/(twopi), &
-                                          Origin_cell%Num_atoms, Origin_cell%spinorbital_to_atom_index(::3))
-                  
-                  HmnR(:,:,iR) = HmnR(:,:,iR)-mat1!/Nrpts
-                  added_LR_in_Real_Space = .false.
-               end do   
-               
-            end if
+            !> the bulk adds D_LR(k) directly: remove the real-space LR part if a previous step added it
+            if (added_LR_in_Real_Space) call set_LR_in_real_space(.false.)
             call ham_bulk_LOTO(k, Hamk_bulk)
          else
             call ham_bulk_latticegauge(k, Hamk_bulk)

@@ -99,24 +99,8 @@
      iu= (NumOccupied+2)*Nslab1*Nslab2
      mdim=iu-il+1
 
-     if((LOTO_correction).and.(.not.added_LR_in_Real_Space))then
-         do iR=1,Nrpts
-            ia=irvec(1,iR)
-            ib=irvec(2,iR)
-            ic=irvec(3,iR)
-            R = ia*Origin_cell%Rua + ib*Origin_cell%Rub + ic*Origin_cell%Ruc
-            R = R/Origin_cell%cell_parameters(1)
-            R = irvec(:,iR)
-            mat1 = 0.0d0
-            call FT_long_range_to_R(R,LOTO_grid1,LOTO_grid2,LOTO_grid3,mat1,     &
-                                    Origin_cell%Atom_position_cart/Origin_cell%cell_parameters(1),  &
-                                    Born_Charge(:,:,:), Origin_cell%reciprocal_lattice*Origin_cell%cell_parameters(1)/(twopi), &
-                                    Origin_cell%Num_atoms, Origin_cell%spinorbital_to_atom_index(::3))
-            HmnR(:,:,iR) = HmnR(:,:,iR)+mat1!/Nrpts
-            added_LR_in_Real_Space = .true.
-         end do   
-         
-      end if
+     !> long-range part added to HmnR in real space (see long_range_slab.f90)
+     if (LOTO_correction) call set_LR_in_real_space(.true.)
 
      if (cpuid==0) write(stdout, *)'number of bands calculating: ',mdim
 

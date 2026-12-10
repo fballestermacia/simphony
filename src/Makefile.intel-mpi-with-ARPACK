@@ -1,6 +1,6 @@
 OBJ = module.o sparse.o pn_aux.o math_lib.o mgmres.o  \
 		  readHmnR.o inverse.o proteus.o \
-       eigen.o ham_qlayer2qlayer.o psi.o rand.o \
+       eigen.o ham_qlayer2qlayer.o long_range_slab.o psi.o rand.o \
   		 ham_slab.o ham_bulk.o ek_slab.o ek_bulk_polar.o ek_bulk.o \
        readinput.o fermisurface.o surfgreen.o surfstat.o \
   		 mat_mul.o ham_ribbon.o ek_ribbon.o \

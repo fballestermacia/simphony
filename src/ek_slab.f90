@@ -70,23 +70,12 @@
      time_start= time_start0
      time_end  = time_start0
 
-     if((LOTO_correction).and.(.not.added_LR_in_Real_Space))then
-         do iR=1,Nrpts
-            ! ia=irvec(1,iR)
-            ! ib=irvec(2,iR)
-            ! ic=irvec(3,iR)
-            ! R = ia*Origin_cell%Rua + ib*Origin_cell%Rub + ic*Origin_cell%Ruc
-            ! R = R/Origin_cell%cell_parameters(1)
-            R = irvec(:,iR)
-            mat1 = 0.0d0
-            call FT_long_range_to_R(R,LOTO_grid1,LOTO_grid2,LOTO_grid3,mat1,     &
-                                    Origin_cell%Atom_position_cart/Origin_cell%cell_parameters(1),  &
-                                    Born_Charge(:,:,:), Origin_cell%reciprocal_lattice*Origin_cell%cell_parameters(1)/(twopi), &
-                                    Origin_cell%Num_atoms, Origin_cell%spinorbital_to_atom_index(::3))
-            HmnR(:,:,iR) = HmnR(:,:,iR)+mat1!/Nrpts
-            added_LR_in_Real_Space = .true.
-         end do   
-      end if
+     !> long-range part: in HmnR (realspace) or added per k_par in ham_slab (ewald2d), see long_range_slab.f90
+     if (LOTO_correction) call set_LR_in_real_space(trim(LOTO_slab_scheme) == 'realspace')
+     !> experimental: bulk-limit test of the 2D Ewald sum (set SIMPHONY_TEST_LR2D in the environment)
+     call get_environment_variable('SIMPHONY_TEST_LR2D', status=ierr)
+     if (LOTO_correction .and. ierr == 0) call test_slab_LR2D()
+     ierr = 0
       ! print *, 'here'
      do i= 1+cpuid, knv2, num_cpu
         if (cpuid==0.and. mod(i/num_cpu, 4)==0) &

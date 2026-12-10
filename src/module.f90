@@ -434,6 +434,9 @@
                                   !    reproducibility: projection on the uniform translation of the whole slab/ribbon
                                   !    (make_translational_invariant); no correction in SlabSS_calc/SlabArc_calc
      logical :: free_surface_ASR  ! = apply_ASR .and. ASR_scheme == 'free' (set in readinput, not an input)
+     character(16) :: LOTO_slab_scheme  ! long-range part in slabs (LOTO_correction = T), see long_range_slab.f90:
+                                        ! 'realspace' (default): D_LR(R) added to HmnR (truncated at the IFC range)
+                                        ! 'ewald2d': layer-resolved 2D Ewald sum in (k_par, z) space (slabs only)
      logical :: Write_eigenstates_at_HSP ! Flag for writing the eigenstates at HSP
      logical :: Boltz_OHE_calc  ! Flag for Boltzmann tranport under magnetic field
      logical :: Boltz_Berry_correction  ! Flag for Boltzmann tranport under magnetic field
@@ -486,7 +489,7 @@
                           BerryCurvature_slab_calc, MirrorChern_calc, BerryCurvature_Cube_calc, &
                           Z2_3D_calc, Chern_3D_calc, WeylChirality_calc, NLChirality_calc, &
                           Dos_calc, JDos_calc, SlabDos_calc, EffectiveMass_calc, &
-                          FindNodes_calc, TBtoKP_calc, LOTO_correction, added_LR_in_Real_Space, apply_ASR, ASR_scheme, Write_eigenstates_at_HSP, &
+                          FindNodes_calc, TBtoKP_calc, LOTO_correction, added_LR_in_Real_Space, apply_ASR, ASR_scheme, LOTO_slab_scheme, Write_eigenstates_at_HSP, &
                           BulkBand_plane_calc, Hof_Butt_calc, Symmetry_Import_calc, &
                           Boltz_Berry_correction, &
                           Boltz_k_calc, Boltz_evolve_k, Boltz_OHE_calc, AHC_Calc, SHC_calc, &
@@ -904,6 +907,7 @@
      complex(dp), allocatable :: valley_operator_R(:,:,:)   ! Hamiltonian m,n are band indexes
      complex(dp), allocatable :: HmnR_LR(:,:,:)   ! Long-Range Hamiltonian m,n are band indexes
      complex(dp), allocatable :: HmnR_LR_sumkappa(:,:,:)
+     complex(dp), allocatable :: HmnR_LR_FT(:,:,:)   ! real-space LR part (mass weighted) on the R of HmnR, see set_LR_in_real_space
      complex(dp), allocatable :: ntiH(:,:)
      !> free-surface corrections (apply_ASR with ASR_scheme = 'free'): slab, ribbon, left/right surface principal layers
      complex(dp), allocatable :: dH_free_slab(:,:), dH_free_ribbon(:,:)

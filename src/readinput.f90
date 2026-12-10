@@ -143,6 +143,7 @@ subroutine readinput
    added_LR_in_Real_Space = .FALSE.
    apply_ASR             = .FALSE.
    ASR_scheme            = 'free'
+   LOTO_slab_scheme      = 'realspace'
    Write_eigenstates_at_HSP = .FALSE.
    !Boltz_OHE_calc        = .FALSE.
    !Boltz_Berry_correction= .FALSE.
@@ -251,6 +252,18 @@ subroutine readinput
    endif
    free_surface_ASR = apply_ASR .and. trim(ASR_scheme) == 'free'
 
+   !> long-range scheme for slabs (case-insensitive): 'realspace' (default) or 'ewald2d'
+   LOTO_slab_scheme = adjustl(LOTO_slab_scheme)
+   do ic_asr = 1, len_trim(LOTO_slab_scheme)
+      if (LOTO_slab_scheme(ic_asr:ic_asr) >= 'A' .and. LOTO_slab_scheme(ic_asr:ic_asr) <= 'Z') &
+         LOTO_slab_scheme(ic_asr:ic_asr) = achar(iachar(LOTO_slab_scheme(ic_asr:ic_asr)) + 32)
+   enddo
+   if (trim(LOTO_slab_scheme) /= 'realspace' .and. trim(LOTO_slab_scheme) /= 'ewald2d') then
+      write(*, *) "ERROR: LOTO_slab_scheme = '"//trim(LOTO_slab_scheme)//"' is not valid."
+      write(*, *) "       Use 'realspace' (default) or 'ewald2d'."
+      stop
+   endif
+
    !> In order to be compatiable with the old version, we keep the bulkband_calc.
    BulkBand_line_calc= BulkBand_line_calc.or.BulkBand_calc
    !BulkBand_unfold_line_calc= BulkBand_unfold_line_calc.or.Landaulevel_unfold_line_calc
@@ -304,6 +317,7 @@ subroutine readinput
       write(stdout, *) "LOTO_correction                   : ", LOTO_correction
       write(stdout, *) "apply_ASR                         : ", apply_ASR
       write(stdout, *) "ASR_scheme                        : ", trim(ASR_scheme)
+      if (LOTO_correction) write(stdout, *) "LOTO_slab_scheme                  : ", trim(LOTO_slab_scheme)
       if (apply_ASR .and. trim(ASR_scheme) == 'global') write(stdout, *) &
          "  (old version: global projection in slabs/ribbons as in Simphony <= 1.1.0; no free surfaces)"
       write(stdout, *) "Write_eigenstates_at_HSP          : ", Write_eigenstates_at_HSP

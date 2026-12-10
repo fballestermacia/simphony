@@ -56,10 +56,19 @@
      !> check if we are exactly at gamma
       logical :: atGamma=.false.
 
+     !> LOTO_slab_scheme = 'ewald2d'
+     logical :: lr2d
+     complex(Dp), allocatable :: HLR(:, :)
+
      allocate( Hij(-ijmax:ijmax,Num_wann,Num_wann))
      
-     !mat1 = 0.0d0
-     if (LOTO_correction) then
+     !> long-range part (LOTO_correction): 'realspace' = D_LR(R) inside HmnR (ham_qlayer2qlayer2_LOTO),
+     !> 'ewald2d' = short-range HmnR here and slab_long_range_2d added below (long_range_slab.f90)
+     lr2d = LOTO_correction .and. trim(LOTO_slab_scheme) == 'ewald2d'
+     if (lr2d) then
+      if (added_LR_in_Real_Space) call set_LR_in_real_space(.false.)
+      call ham_qlayer2qlayer2(k,Hij)
+     elseif (LOTO_correction) then
       call ham_qlayer2qlayer2_LOTO(k,Hij)
      else
       call ham_qlayer2qlayer2(k,Hij)
@@ -79,7 +88,13 @@
           endif 
         enddo ! i2
      enddo ! i1
-     
+
+     if (lr2d) then
+        allocate(HLR(Num_wann*nslab,Num_wann*nslab))
+        call slab_long_range_2d(k, HLR)
+        Hamk_slab = Hamk_slab + HLR
+        deallocate(HLR)
+     endif
       
       !> DEBUG
       ! if ((k(1).eq.0.5d0).and.(k(2).eq.0.5d0))then
