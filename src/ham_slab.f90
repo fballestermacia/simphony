@@ -1713,6 +1713,8 @@ subroutine report_free_surface(label, n, H0, res_before, res_after)
       write(stdout, '(a, 2es12.3)') '    max |sum_b Phi_ab| before / after (amu*THz^2): ', &
          res_before/conv, res_after/conv
       write(stdout, '(a, 6f10.4)') '    lowest frequencies at q_par = 0 (THz):', f(1:min(6, n))
+      if (LOTO_correction .and. trim(LOTO_slab_scheme) == 'ewald2d') write(stdout, '(a)') &
+         '    (ewald2d: short-range part only; the long-range part is added afterwards with its own ASR)'
       if (nneg > 0) then
          write(stdout, '(a, i6, a)') '    WARNING: ', nneg, ' unstable modes at q_par = 0. The truncated bulk'
          write(stdout, '(a)') '    force constants do not give a stable free surface (surface relaxation/'
@@ -1790,7 +1792,12 @@ subroutine init_free_surface_GF()
 
    allocate(H00(Ndim, Ndim), H01(Ndim, Ndim), A(Ndim, 2*Ndim), region(Ndim/3))
    allocate(dH_free_L(Ndim, Ndim), dH_free_R(Ndim, Ndim))
-   call ham_qlayer2qlayer((/0d0, 0d0/), H00, H01)
+   !> same principal-layer matrices as the Green's functions (incl. the long-range part)
+   if (LOTO_correction .and. index(Particle,'phonon')/=0) then
+      call ham_qlayer2qlayer_LOTO((/0d0, 0d0/), H00, H01)
+   else
+      call ham_qlayer2qlayer((/0d0, 0d0/), H00, H01)
+   endif
    region = 1
 
    A(:, 1:Ndim) = H00

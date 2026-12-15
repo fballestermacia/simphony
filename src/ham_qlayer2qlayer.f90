@@ -41,6 +41,9 @@
      !     complex(Dp),allocatable,intent(out) :: H01new(:,:)
      complex(Dp),intent(out) :: H01new(Ndim,Ndim)
 
+     !> plain principal layers: no ewald2d auxiliary variables (pl_long_range_2d sets it again)
+     if (.not. lr2d_freeze_aux) lr2d_aux = .false.
+
      allocate(Hij(Num_wann,Num_wann,-ijmax:ijmax))
 
      Hij=0.0d0
@@ -223,8 +226,15 @@
      complex(Dp), intent(out) :: H00new(Ndim,Ndim)
      complex(Dp), intent(out) :: H01new(Ndim,Ndim)
 
-     call set_LR_in_real_space(.true.)
-     call ham_qlayer2qlayer(k,H00new,H01new)
+     if (trim(LOTO_slab_scheme) == 'ewald2d') then
+        !> short-range principal layers + layer-resolved 2D Ewald sum (long_range_slab.f90)
+        call set_LR_in_real_space(.false.)
+        call ham_qlayer2qlayer(k,H00new,H01new)
+        call pl_long_range_2d(k,H00new,H01new)
+     else
+        call set_LR_in_real_space(.true.)
+        call ham_qlayer2qlayer(k,H00new,H01new)
+     endif
   end subroutine ham_qlayer2qlayer_LOTO
 
 

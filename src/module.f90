@@ -912,6 +912,13 @@
      !> free-surface corrections (apply_ASR with ASR_scheme = 'free'): slab, ribbon, left/right surface principal layers
      complex(dp), allocatable :: dH_free_slab(:,:), dH_free_ribbon(:,:)
      complex(dp), allocatable :: dH_free_L(:,:), dH_free_R(:,:)
+     !> ewald2d surface Green's functions: principal layers augmented with 2 auxiliary scalars per
+     !> unit layer that generate the exp(-|k_par| z) tail of the long-range term exactly
+     !> (pl_long_range_2d / surfgreen_aux in long_range_slab.f90)
+     logical :: lr2d_aux = .false., lr2d_freeze_aux = .false.
+     integer :: Ndim_aux = 0
+     real(dp) :: lr2d_tail_resid = 0d0, lr2d_aux_dsurf = 0d0
+     complex(dp), allocatable :: H00_aux(:,:), H01_aux(:,:), H10_aux(:,:)
 
      
 

@@ -60,6 +60,12 @@
      ! g0= inv(w-e_i)
      complex(Dp), allocatable :: g0 (:, :) 
 
+     !> ewald2d long-range part with its exact tail (auxiliary variables, long_range_slab.f90)
+     if (lr2d_aux) then
+        call surfgreen_aux(omega, GLL, GRR, GB, H00, H01)
+        return
+     endif
+
      ! allocate some variables
      allocate(alphai(Ndim, Ndim)) 
      allocate(betai (Ndim, Ndim)) 

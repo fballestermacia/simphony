@@ -123,7 +123,7 @@
         ones(i,i)=1.0d0
      enddo
      !> long-range part added to HmnR in real space (see long_range_slab.f90)
-     if (LOTO_correction) call set_LR_in_real_space(.true.)
+     if (LOTO_correction) call set_LR_in_real_space(trim(LOTO_slab_scheme) == 'realspace')
 
      time_start= 0d0
      time_end= 0d0
@@ -227,6 +227,9 @@
     deallocate( sigma_x, sigma_y, sigma_z, ctemp )
 
 
+     if (cpuid == 0 .and. lr2d_tail_resid > 0d0) write(stdout, '(a, es10.2, a)') &
+        ' >> ewald2d Green functions: long-range terms missed by the far-field nodes, at Np+1 layers:', &
+        lr2d_tail_resid, ' of max|D(1)| (increase Np if this is not small)'
      !> we don't have to do allreduce operation
 #if defined (MPI)
      call mpi_reduce(dos_l, dos_l_mpi, size(dos_l), mpi_double_precision,&

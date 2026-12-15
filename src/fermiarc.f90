@@ -208,7 +208,7 @@
 
         call now(time1)
         !> long-range part added to HmnR in real space (see long_range_slab.f90)
-        if (LOTO_correction) call set_LR_in_real_space(.true.)
+        if (LOTO_correction) call set_LR_in_real_space(trim(LOTO_slab_scheme) == 'realspace')
 
         if (index(Particle,'phonon')/=0.and.LOTO_correction) then
            call ham_qlayer2qlayer_LOTO(k,H00,H01)

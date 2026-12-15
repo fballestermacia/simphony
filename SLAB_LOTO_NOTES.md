@@ -139,8 +139,24 @@ Confirmed: `_phononTB_hr.dat` holds only short-range IFCs.
 3. **`LOTO_slab_scheme = 'ewald2d'`** (slabs only: `ham_slab`, so SlabBand, slab Wannier centres,
    slab Berry curvature, ...). `ham_slab_raw` builds the short-range slab from HmnR without LR and adds
    `slab_long_range_2d(k)` (section 2): all layer pairs, a general eps through the k_z shift,
-   the LR ASR over the slab atoms, and mass weighting. Surface Green's functions (SlabSS, SlabArc) and
-   ribbons still use `'realspace'`.
+   the LR ASR over the slab atoms, and mass weighting. Ribbons still use `'realspace'`.
+4. **`ewald2d` for the surface Green's functions (SlabSS, SlabArc), with the exact far field.**
+   `ham_qlayer2qlayer_LOTO` dispatches on the scheme; `pl_long_range_2d` builds the principal layers.
+   - Far field: beyond a few layers only the G_par = 0 term survives, and for zeta > 0 it is
+     Q e^{-sig zeta} (A - i sig B)_a (A - i sig B)_b with the in-plane phases. e^{-sig|z - z'|} is the
+     covariance of an Ornstein-Uhlenbeck process, so its inverse on any ordered set of points is
+     tridiagonal. Two auxiliary nodes per unit layer (`lr2d_nodes`) with atom weights from a 2x2
+     solve reproduce the far field exactly. In the Green's function they are extra degrees of
+     freedom with zero overlap: H_aa = -s K^{-1}, H_pa = sqrt(s Q) V. Everything is Hermitian, so the
+     Lopez Sancho iteration converges. (A first, one-sided recursion version was non-Hermitian and
+     the iteration diverged.)
+   - The surface node gets the exact semi-infinite end value (`lr2d_aux_dsurf`), so no image term.
+   - Near part: H00/H01 get D(n) - D_aux(n) for |n| <= Np, with the bulk LR ASR at k_par = 0.
+   - `surfgreen_aux` solves the augmented problem and returns the physical blocks. PN.out reports
+     the long-range part missed beyond Np layers (G_par /= 0 terms).
+   - `init_free_surface_GF` uses the same LO-TO principal layers, so the free-surface ASR also
+     removes the missing LR bonds.
+   - `set_LR_in_real_space(.false.)` no longer builds D_LR(R) when there is nothing to remove.
 
 ### Tests (AgP2 example, Nslab = 10, 250 k-points, serial)
 - Bulk limit (`SIMPHONY_TEST_LR2D=1 pn.x`):
@@ -154,10 +170,45 @@ Confirmed: `_phononTB_hr.dat` holds only short-range IFCs.
 - Al2ZnTe4 (Z* about 2, slab of the example): realspace vs ewald2d max |dE| = 0.22 THz. This slab
   has imaginary modes (about -1.1 THz) already in the short-range part. They are unrelated to the LR term.
 
+### KTaO3(111) test (Dec 14, 4x4x4 q2r, Nslab = 21, LOTO_INTERPOLATE 51^3)
+- Reference without LO-TO: the NLR force constants (q2r with Z* = 0, nothing subtracted). Running the
+  subtracted hr file with `LOTO_correction = F` is NOT a valid reference. NLR has a surface band at
+  about 19 THz across M-bar-K-bar (free ASR; 21.2 THz at M-bar with `ASR_scheme = 'global'`), which merges
+  into the bulk optical continuum near Gamma-bar. There it has no gap, because without LO-TO the bulk
+  bands fill 16.7-27 THz.
+- `ewald2d`: the LO-TO opens a gap at Gamma-bar between TO (<= 16.8 THz) and LO_z (>= 23.5 THz). The
+  same surface band stays in the gap down to Gamma-bar at about 19 THz. A second surface band sits
+  below the LO edge (about 24.7 THz at M-bar-K-bar, dispersing to about 22.9 THz at Gamma-bar). In the
+  slab, near Gamma-bar (|k_par| d_slab <~ 1), the top and bottom 19 THz modes hybridise into two
+  branches going to about 16.5 THz (TO) and about 23.3 THz (LO_z). This is the Fuchs-Kliewer
+  behaviour, a finite-thickness effect absent in the semi-infinite crystal. The band is not
+  electrostatic in origin (it is present in NLR); the long-range term changes it near Gamma-bar.
+- `realspace` SlabBand/SlabSS: D_LR survives only on the R vectors of the 4x4x4 q2r grid. The
+  gap is filled by spurious levels and the surface mode is lost near Gamma. Do not use
+  `realspace` for strongly polar surfaces.
+- `ewald2d` SlabSS, truncated at |n| <= Np (before the far-field nodes): a dark cone around Gamma-bar
+  of half-width about 0.055 / 0.035 / 0.022 1/Ang for Np = 5 / 8 / 12. It was the cut-off
+  exp(-|k_par| z) tail.
+- `ewald2d` SlabSS with the exact far field: no cone. The surface mode at about 19.3 THz runs into
+  Gamma-bar and loses weight on the top layer there. The LO edge is at 23.3-23.8 THz.
+  Convergence against Np = 8 (max / mean |d log DOS|): Np = 5: 0.046 / 0.005; Np = 2: 0.78 / 0.08
+  (one faint spurious line at 26 THz). Truncated Np = 12 was off by 3.3 / 0.16. Far-field
+  residual at Np+1: 1.6e-2 (Np = 2), 2e-6 (Np = 5), 7e-10 (Np = 8). Cost: 18 / 165 / 337 s for
+  Np = 2 / 5 / 8 (31 k-points x 2 segments, 300 frequencies, serial).
+- AgP2 SlabSS: `realspace` is bit-identical to commit c1b4d91; `ewald2d` vs `realspace` max
+  |d log DOS| = 0.015.
+- Slab diagnostic: with `ewald2d` the "lowest frequencies at q_par = 0" line in PN.out is for the
+  short-range part only (now stated there). The full `ewald2d` KTaO3(111) slab has doubly
+  degenerate in-plane modes at -7.2 THz, 90% on the top surface. With bulk IFCs on this polar
+  surface they are a model limitation, not a numerical one.
+- Model caveat: the kernel uses eps_inf everywhere, including the vacuum. The FK condition is then
+  eps(w_S) = -eps_inf instead of -1, so w_S is shifted (eps_inf = 5.36 for KTaO3). This is the
+  dielectric-boundary (image) term in section 2.
+
 ### Still to do
-- A strongly polar test case (e.g. a rocksalt or zincblende slab) to see the in-plane LO splitting
-  that is linear in |k_par| and the LO_z splitting at Gamma. Compare the two schemes against a direct slab DFPT.
-- Optional: dielectric-boundary (image) term, which gives Fuchs-Kliewer modes.
+- Dielectric boundary: the node chain's end value is where a vacuum (eps = 1) boundary would
+  enter, as an image term for both the Green's functions and the slab.
+- Ribbons still use `realspace`.
 - Bulk routines other than `ek_bulk` (`ham_bulk_*` with LOTO) do not remove the real-space LR part.
   If a slab/ribbon/surface step runs first in the same execution, the LR is counted twice. This
   behaviour existed before this branch.
